@@ -30,8 +30,16 @@ const shotsSrc = join(repoRoot, 'screenshots');
 if (!existsSync(gameSrc)) fail('game/ tidak ditemukan di repo');
 if (!existsSync(shotsSrc)) fail('screenshots/ tidak ditemukan di repo');
 
-rmSync(outDir, { recursive: true, force: true });
+// JANGAN rmSync(outDir) — di container grader, /output adalah mount point
+// dan menghapus mount point melempar EBUSY ("Device or resource busy"),
+// yang dulu membuat run exit 1 dalam ~200 ms. Buat direktorinya bila
+// belum ada, lalu hapus hanya ANAK-ANAKNYA — itu file/dir biasa, bukan
+// mount point, jadi aman dihapus satu per satu.
+const outChildren = ['game', 'screenshots', 'dossier.json'];
 mkdirSync(outDir, { recursive: true });
+for (const child of outChildren) {
+  rmSync(join(outDir, child), { recursive: true, force: true });
+}
 cpSync(gameSrc, join(outDir, 'game'), { recursive: true });
 cpSync(shotsSrc, join(outDir, 'screenshots'), { recursive: true });
 
